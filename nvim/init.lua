@@ -1,0 +1,6 @@
+require("core.options")
+require("core.keymaps")
+require("core.plugins")
+require("core.treesitter")
+require("core.completion")
+require("core.theme")
