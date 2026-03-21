@@ -1,9 +1,29 @@
 -- theme.lua
-local function setup_catppuccin()
-  local has_catppuccin, catppuccin = pcall(require, "catppuccin")
-  if has_catppuccin then
-    local setup_ok, _ = pcall(catppuccin.setup, {
-      flavour = "mocha", -- latte, frappe, macchiato, mocha
+local themes = {
+  dracula = {
+    plugin = "dracula",
+    setup = function(config)
+      local dracula = require("dracula")
+      dracula.setup(config)
+    end,
+    config = {
+      transparent_bg = false,
+      italic_comment = true,
+      italic_keywords = false,
+      bold_keywords = true,
+      colors = {
+        comment = "#6272a4"
+      }
+    }
+  },
+  catppuccin = {
+    plugin = "catppuccin",
+    setup = function(config)
+      local catppuccin = require("catppuccin")
+      catppuccin.setup(config)
+    end,
+    config = {
+      flavour = "mocha",
       transparent_background = false,
       term_colors = true,
       integrations = {
@@ -12,47 +32,48 @@ local function setup_catppuccin()
         telescope = true,
         treesitter = true,
         which_key = true,
-      },
-    })
+      }
+    }
+  }
+}
 
-    if setup_ok then
-      vim.cmd.colorscheme("catppuccin")
-      return true
-    else
-      print("Error setting up catppuccin theme. Trying Dracula...")
-    end
-  else
-    print("catppuccin theme not found. Trying Dracula...")
+-- Order of themes to try (can be easily modified)
+local theme_order = { "dracula", "catppuccin" }
+
+-- Generic function to setup any theme
+local function setup_theme(theme_name)
+  local theme = themes[theme_name]
+  if not theme then
+    return false
   end
-  return false
+  
+  local has_plugin, _ = pcall(require, theme.plugin)
+  if not has_plugin then
+    print(string.format("%s theme not found.", theme_name))
+    return false
+  end
+  
+  local setup_ok, err = pcall(theme.setup, theme.config)
+  if not setup_ok then
+    print(string.format("Error setting up %s theme: %s", theme_name, err))
+    return false
+  end
+  
+  vim.cmd.colorscheme(theme_name)
+  print(string.format("%s theme activated!", theme_name))
+  return true
 end
 
-local function setup_dracula()
-  local has_dracula, dracula = pcall(require, "dracula")
-  if has_dracula then
-    local setup_ok, _ = pcall(dracula.setup, {
-      transparent_bg = false,
-      italic_comment = true,
-      italic_keywords = false,
-      bold_keywords = true,
-      -- другие настройки
-    })
-
-    if setup_ok then
-      vim.cmd.colorscheme("dracula")
-      return true
-    else
-      print("Error setting up dracula theme.")
-    end
-  else
-    print("dracula theme not found.")
+-- Try themes in order
+local theme_set = false
+for _, theme_name in ipairs(theme_order) do
+  theme_set = setup_theme(theme_name)
+  if theme_set then
+    break
   end
-  return false
 end
 
--- Try Catppuccin first, then Dracula, then fallback to default
-local theme_set =  setup_dracula() or setup_catppuccin()
-
+-- Fallback to default if no theme worked
 if not theme_set then
   print("No theme found. Falling back to default colorscheme.")
   vim.cmd.colorscheme("default")
